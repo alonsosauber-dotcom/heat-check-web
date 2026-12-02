@@ -23,7 +23,7 @@ function Rig() {
       uniforms: { uWarm: { value: new THREE.Color("#FF5A1F") }, uRed: { value: new THREE.Color("#E8112D") }, uCold: { value: new THREE.Color("#2F6BFF") }, uHeat: { value: 0 }, uColdMix: { value: 0 }, uAmt: { value: 0.45 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} `,
       fragmentShader: `uniform vec3 uWarm; uniform vec3 uRed; uniform vec3 uCold; uniform float uHeat; uniform float uColdMix; uniform float uAmt; varying vec2 vUv;
-        void main(){ float d=length((vUv-0.5)*vec2(1.0,2.2)); float a=smoothstep(0.5,0.0,d); a*=a;
+        void main(){ float d=length((vUv-0.5)*vec2(1.0,1.5)); float a=smoothstep(0.5,0.0,d); a*=a;
           vec3 warm=mix(uWarm*0.6,uRed,smoothstep(0.5,1.0,uHeat)); vec3 c=mix(warm,uCold,uColdMix);
           gl_FragColor=vec4(c, clamp(a*uAmt*(0.35+uHeat*0.9+uColdMix*0.6),0.0,1.0));} `,
     });
@@ -77,12 +77,14 @@ function Rig() {
     if (!g) return;
     const k = reduce ? 100 : 4;
     const mobile = size.width < 768;
-    const s = stage.scale * (mobile ? Math.min(1, size.width / 560) : 1);
+    // móvil: la tira vive en la mitad de arriba y el texto debajo
+    const s = mobile ? stage.scale * 0.5 * Math.min(1, size.width / 390) : stage.scale;
+    const ty = mobile ? (stage.y < -3 ? stage.y : 1.35 + stage.fan * 0.35) : stage.y;
     // al soltar, la tira vuelve sola a su sitio
     if (!drag.current.active) { drag.current.yaw = damp(drag.current.yaw, 0, 2.5, dt); drag.current.pitch = damp(drag.current.pitch, 0, 2.5, dt); }
     const px = reduce ? 0 : pointer.current.x * 0.12, py = reduce ? 0 : pointer.current.y * 0.08;
-    g.position.x = damp(g.position.x, mobile ? stage.x * 0.25 : stage.x, k, dt);
-    g.position.y = damp(g.position.y, stage.y, k, dt);
+    g.position.x = damp(g.position.x, mobile ? 0 : stage.x, k, dt);
+    g.position.y = damp(g.position.y, ty, k, dt);
     g.position.z = damp(g.position.z, stage.z, k, dt);
     g.rotation.x = damp(g.rotation.x, stage.rx + py + drag.current.pitch, k, dt);
     g.rotation.y = damp(g.rotation.y, stage.ry + px + drag.current.yaw, k, dt);
@@ -94,13 +96,13 @@ function Rig() {
     glowMat.uniforms.uHeat.value = stage.heat;
     glowMat.uniforms.uColdMix.value = stage.cold;
     glowMat.uniforms.uAmt.value = stage.glow * 0.75;
-    if (glow.current) { glow.current.position.x = g.position.x; glow.current.position.y = g.position.y - 1.6 * g.scale.x; }
+    if (glow.current) { glow.current.position.x = g.position.x; glow.current.position.y = g.position.y - 0.4; glow.current.scale.setScalar(mobile ? 0.45 : 1); }
   });
 
   return (
     <>
-      <mesh ref={glow} position={[0, -1.6, -2]} rotation={[-Math.PI / 2.6, 0, 0]} material={glowMat}>
-        <planeGeometry args={[14, 7]} />
+      <mesh ref={glow} position={[0, 0, -3]} material={glowMat}>
+        <planeGeometry args={[16, 9]} />
       </mesh>
       <group ref={root}>
         <Strip index={0} showLabels />

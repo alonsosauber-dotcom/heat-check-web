@@ -101,7 +101,7 @@ export default function Strip({ index = 0, showLabels = false }: Props) {
           name={i === 1 ? "thermo" : undefined}
         >
           {showLabels && (
-            <Html position={[-2.6 + i * 1.75, 0.62, 0]} center={false} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+            <Html position={[3.35, 0.2, 0]} center={false} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
               <div ref={(r) => { labels.current[i] = r; }} className="layer-label" style={{ opacity: 0 }}>
                 <span className="layer-line" aria-hidden="true" />
                 <strong>{LAYERS[i].label}</strong>

@@ -18,7 +18,7 @@ export default function Versions() {
   return (
     <section id="versiones" className="layer relative flex min-h-[120svh] items-center" aria-labelledby="ver-title"
       style={{ background: v === "outdoor" ? "radial-gradient(60% 50% at 70% 55%, rgba(60,110,255,.14), transparent 70%)" : undefined, transition: "background .8s" }}>
-      <div className="gutter shell w-full">
+      <div className="gutter shell w-full pt-[46svh] md:pt-0">
         <div className="max-w-[500px]">
           <h2 id="ver-title" data-split className="h-section text-[clamp(40px,5vw,84px)]">
             <span className="reveal-line"><span>Dentro o fuera.</span></span>

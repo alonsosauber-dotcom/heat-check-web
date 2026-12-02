@@ -77,8 +77,7 @@ export default function Choreography() {
       compute(y);
       const k = reduce ? 1 : 1 - Math.exp(-(dtMs / 1000) * 5);
       for (const key of KEYS) (stage as Record<string, number>)[key] += (((target as Record<string, number>)[key] ?? 0) - (stage as Record<string, number>)[key]) * k;
-      const p = (y - pin.a) / Math.max(1, pin.b - pin.a);
-      const idx = p < 0 ? -1 : Math.min(2, Math.floor(p * 3.2));
+      const idx = y < pin.a - window.innerHeight * 0.5 || y > pin.b + window.innerHeight ? -1 : stateFromHeat(stage.heat) - 1;
       steps.forEach((s, i) => s.toggleAttribute("data-active", i === idx));
       syncHeatUI();
     };
