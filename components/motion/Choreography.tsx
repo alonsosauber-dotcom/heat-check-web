@@ -12,7 +12,7 @@ const POSES: Record<Key, P> = {
   como: { x: -1.95, y: 0, z: 0, rx: 0, ry: 0.18, rz: 0, scale: 0.6, heat: 0.05, explode: 0, fan: 0, glow: 0.8 },
   capas: { x: 1.45, y: 0.1, z: 0, rx: -0.75, ry: 0.55, rz: 0.12, scale: 0.6, heat: 1, explode: 1, fan: 0, glow: 0.35 },
   versiones: { x: 1.75, y: 0, z: 0, rx: -0.25, ry: -0.35, rz: -0.06, scale: 0.6, heat: 0.62, explode: 0, fan: 0, glow: 0.7 },
-  zonas: { x: 1.8, y: 1.15, z: 0, rx: -0.2, ry: -0.45, rz: -0.05, scale: 0.45, heat: 0.95, explode: 0, fan: 1, glow: 0.5 },
+  zonas: { x: 2.4, y: 6.5, z: 0, rx: -0.2, ry: -0.45, rz: -0.05, scale: 0.45, heat: 0.95, explode: 0, fan: 1, glow: 0.45 },
   test: { x: 2.2, y: -7, z: 0, rx: -0.6, ry: -0.8, rz: -0.2, scale: 0.5, heat: 0.95, explode: 0, fan: 0, glow: 0 },
   final: { x: 0, y: 0.6, z: 0, rx: -0.15, ry: -0.2, rz: -0.06, scale: 0.7, heat: 1, explode: 0, fan: 0, glow: 1 },
 };

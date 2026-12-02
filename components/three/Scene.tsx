@@ -79,7 +79,7 @@ function Rig() {
     const mobile = size.width < 768;
     // móvil: la tira vive en la mitad de arriba y el texto debajo
     const s = mobile ? stage.scale * 0.5 * Math.min(1, size.width / 390) : stage.scale;
-    const ty = mobile ? (stage.y < -3 ? stage.y : 1.35 + stage.fan * 0.35) : stage.y;
+    const ty = mobile ? (Math.abs(stage.y) > 3 ? stage.y : 1.35 + stage.fan * 0.35) : stage.y;
     // al soltar, la tira vuelve sola a su sitio
     if (!drag.current.active) { drag.current.yaw = damp(drag.current.yaw, 0, 2.5, dt); drag.current.pitch = damp(drag.current.pitch, 0, 2.5, dt); }
     const px = reduce ? 0 : pointer.current.x * 0.12, py = reduce ? 0 : pointer.current.y * 0.08;

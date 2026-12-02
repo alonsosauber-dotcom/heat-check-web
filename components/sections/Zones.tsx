@@ -1,72 +1,46 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useState } from "react";
+import type { ZoneId } from "@/components/three/BodyViewer";
 
-type ZoneId = "cuadriceps" | "isquios" | "gemelos" | "hombro";
-const ZONES: { id: ZoneId; name: string; where: string; sports: string; view: "front" | "back"; x: number; y: number }[] = [
-  { id: "cuadriceps", name: "Cuádriceps", where: "Por delante del muslo, a media altura y en horizontal.", sports: "Fútbol, running, baloncesto", view: "front", x: 78, y: 222 },
-  { id: "isquios", name: "Isquios", where: "Detrás del muslo, a media altura.", sports: "Fútbol, running, pádel", view: "back", x: 222, y: 228 },
-  { id: "gemelos", name: "Gemelos", where: "En la parte más ancha de la pantorrilla.", sports: "Running, baloncesto, pádel", view: "back", x: 223, y: 312 },
-  { id: "hombro", name: "Hombro", where: "En la cara externa del hombro, sobre el deltoides.", sports: "Pádel, baloncesto", view: "front", x: 52, y: 96 },
+const BodyViewer = dynamic(() => import("@/components/three/BodyViewer"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-white/[.03]" /> });
+
+const ZONES: { id: ZoneId; name: string; where: string; sports: string; view: "front" | "back" }[] = [
+  { id: "cuadriceps", name: "Cuádriceps", where: "Por delante del muslo, a media altura y en horizontal.", sports: "Fútbol, running, baloncesto", view: "front" },
+  { id: "isquios", name: "Isquios", where: "Detrás del muslo, a media altura.", sports: "Fútbol, running, pádel", view: "back" },
+  { id: "gemelos", name: "Gemelos", where: "En la parte más ancha de la pantorrilla.", sports: "Running, baloncesto, pádel", view: "back" },
+  { id: "hombro", name: "Hombro", where: "En la cara externa del hombro, sobre el deltoides.", sports: "Pádel, baloncesto", view: "front" },
 ];
-
-// Pictograma deportivo hecho con cápsulas (frente y espalda)
-function Figure({ cx }: { cx: number }) {
-  const limb = (x1: number, y1: number, x2: number, y2: number, w: number) => (
-    <line x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={w} strokeLinecap="round" />
-  );
-  return (
-    <g stroke="#3a3a42" fill="none">
-      <circle cx={cx} cy={46} r={20} fill="#3a3a42" stroke="none" />
-      {limb(cx, 86, cx, 170, 44)}
-      {limb(cx - 26, 90, cx - 40, 160, 15)}{limb(cx - 40, 160, cx - 44, 214, 13)}
-      {limb(cx + 26, 90, cx + 40, 160, 15)}{limb(cx + 40, 160, cx + 44, 214, 13)}
-      {limb(cx - 12, 186, cx - 16, 262, 22)}{limb(cx - 16, 262, cx - 18, 344, 17)}
-      {limb(cx + 12, 186, cx + 16, 262, 22)}{limb(cx + 16, 262, cx + 18, 344, 17)}
-    </g>
-  );
-}
 
 export default function Zones() {
   const [z, setZ] = useState<ZoneId>("cuadriceps");
   const cur = ZONES.find((o) => o.id === z)!;
   return (
-    <section id="zonas" className="layer relative flex min-h-[120svh] items-center md:py-24" aria-labelledby="zonas-title">
-      <div className="gutter shell w-full pt-[46svh] md:pt-0">
-        <div className="grid items-center gap-10 md:grid-cols-[minmax(0,600px)_minmax(0,1fr)]">
+    <section id="zonas" className="layer relative flex min-h-[110svh] items-center py-24" aria-labelledby="zonas-title">
+      <div className="gutter shell w-full">
+        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,440px)_minmax(0,1fr)] md:gap-12">
           <div>
             <h2 id="zonas-title" data-split className="h-section text-[clamp(40px,5vw,84px)]">
               <span className="reveal-line"><span>Dónde se pega.</span></span>
             </h2>
-            <p className="lead mt-6">Cuatro tiras por sesión, una por zona. Toca una para ver dónde va.</p>
-            <div className="mt-8 grid items-center gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
-              <svg viewBox="0 0 300 364" className="h-[300px] w-auto md:h-[min(46svh,380px)]" role="img" aria-label={`Silueta de frente y de espalda con la zona ${cur.name} marcada`}>
-                <Figure cx={75} /><Figure cx={225} />
-                <text x={75} y={360} textAnchor="middle" fontSize="12" fill="#8E8E96">FRENTE</text>
-                <text x={225} y={360} textAnchor="middle" fontSize="12" fill="#8E8E96">ESPALDA</text>
-                {ZONES.map((o) => (
-                  <g key={o.id} opacity={o.id === z ? 1 : 0.35} style={{ transition: "opacity .3s" }}>
-                    <rect x={o.x - 14} y={o.y - 4} width={28} height={8} rx={3} fill={o.id === z ? "#E8112D" : "#FF5A1F"} />
-                    {o.id === z && <circle cx={o.x} cy={o.y} r={16} fill="none" stroke="#E8112D" strokeWidth="2" className="zone-pulse" />}
-                  </g>
-                ))}
-              </svg>
-              <div>
-                <div role="radiogroup" aria-label="Zona" className="flex flex-wrap gap-2">
-                  {ZONES.map((o) => (
-                    <button key={o.id} type="button" role="radio" aria-checked={z === o.id} onClick={() => setZ(o.id)}
-                      className="rounded-full border border-line px-4 py-2.5 text-[15px] font-medium transition-colors hover:border-ice/60 aria-checked:border-red aria-checked:bg-red">
-                      {o.name}
-                    </button>
-                  ))}
-                </div>
-                <dl className="mt-6 grid gap-4" aria-live="polite">
-                  <div><dt className="text-sm text-mute">Dónde</dt><dd className="text-lg">{cur.where}</dd></div>
-                  <div><dt className="text-sm text-mute">Muy útil en</dt><dd className="text-lg">{cur.sports}</dd></div>
-                </dl>
-              </div>
+            <p className="lead mt-6">Cuatro tiras por sesión, una por zona. Elige una o toca la tira sobre el cuerpo.</p>
+            <div role="radiogroup" aria-label="Zona" className="mt-8 flex flex-wrap gap-2">
+              {ZONES.map((o) => (
+                <button key={o.id} type="button" role="radio" aria-checked={z === o.id} onClick={() => setZ(o.id)}
+                  className="rounded-full border border-line px-4 py-2.5 text-[15px] font-medium transition-colors hover:border-ice/60 aria-checked:border-red aria-checked:bg-red">
+                  {o.name}
+                </button>
+              ))}
             </div>
+            <dl className="mt-8 grid gap-4" aria-live="polite">
+              <div><dt className="text-sm text-mute">Dónde · {cur.view === "front" ? "de frente" : "de espalda"}</dt><dd className="text-lg">{cur.where}</dd></div>
+              <div><dt className="text-sm text-mute">Muy útil en</dt><dd className="text-lg">{cur.sports}</dd></div>
+            </dl>
           </div>
-          <div className="hidden md:block" />
+          <div className="relative h-[62svh] min-h-[420px] md:h-[86svh] md:max-h-[860px]" role="img" aria-label={`Cuerpo en 3D de frente y de espalda con la tira de ${cur.name} marcada`}>
+            <BodyViewer zone={z} onPick={setZ} />
+            <p className="pointer-events-none absolute right-0 top-0 text-xs text-mute" aria-hidden="true">Arrastra para girar</p>
+          </div>
         </div>
       </div>
     </section>
