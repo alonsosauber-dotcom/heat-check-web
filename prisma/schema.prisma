@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model TestResult {
+  id           String   @id @default(cuid())
+  sport        String
+  zone         String
+  totalSeconds Int
+  createdAt    DateTime @default(now())
+}
+
+model Reservation {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  name       String
+  email      String
+  pack       String
+  version    String
+  qty        Int
+  totalCents Int
+  shipCents  Int
+  createdAt  DateTime @default(now())
+
+  @@index([email, createdAt])
+}
