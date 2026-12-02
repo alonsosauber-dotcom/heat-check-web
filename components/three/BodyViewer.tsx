@@ -19,21 +19,58 @@ const ANCHORS: Record<ZoneId, Anchor> = {
 const FIG_X = { front: -4.3, back: 4.3 };
 const FIG_RY = { front: 0, back: Math.PI };
 
-let bodyPromise: Promise<THREE.BufferGeometry> | null = null;
-function loadBody() {
-  bodyPromise ??= fetch("/models/body.bin").then((r) => r.arrayBuffer()).then((buf) => {
-    const dv = new DataView(buf);
-    const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true);
-    const pos = new Float32Array(buf, 8, nv * 3);
-    const idx = new Uint16Array(buf.slice(8 + nv * 12, 8 + nv * 12 + ni * 2));
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
-    return g;
+// Deportista: malla de MakeHuman (CC0) ya posada, con pelo, cejas, ojos, zapatillas y ropa (ver README)
+type Athlete = { body: THREE.BufferGeometry; parts: { name: string; geo: THREE.BufferGeometry }[] };
+let athletePromise: Promise<Athlete> | null = null;
+const ARR = { Float32Array, Int8Array, Uint16Array, Uint32Array } as const;
+function loadAthlete() {
+  athletePromise ??= fetch("/models/athlete.bin").then((r) => r.arrayBuffer()).then((buf) => {
+    const len = new DataView(buf).getUint32(0, true);
+    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len))) as {
+      name: string; nv: number; ni: number; pos: [number, keyof typeof ARR]; nrm: [number, keyof typeof ARR]; uv: [number, keyof typeof ARR]; idx: [number, keyof typeof ARR]; ext?: [number, keyof typeof ARR];
+    }[];
+    const base = 4 + len;
+    const parts = head.map((m) => {
+      const view = (e: [number, keyof typeof ARR], n: number) => new ARR[e[1]](buf.slice(base + e[0], base + e[0] + n * ARR[e[1]].BYTES_PER_ELEMENT));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(view(m.pos, m.nv * 3), 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(view(m.nrm, m.nv * 3), 3, true));
+      g.setAttribute("uv", new THREE.BufferAttribute(view(m.uv, m.nv * 2), 2));
+      g.setIndex(new THREE.BufferAttribute(view(m.idx, m.ni), 1));
+      // ropa: altura y peso de brazo en reposo, para recortar dobladillos limpios en el shader
+      if (m.ext) g.setAttribute("rest", new THREE.BufferAttribute(view(m.ext, m.nv * 3), 3));
+      g.computeBoundingSphere();
+      return { name: m.name, geo: g };
+    });
+    return { body: parts.find((p) => p.name === "body")!.geo, parts };
   });
-  return bodyPromise;
+  return athletePromise;
+}
+
+function useMaterials() {
+  return useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const tl = new THREE.TextureLoader();
+    const tex = (f: string) => { const t = tl.load(`/models/${f}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const fabric = (color: string, cut: string) => {
+      const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.78, sheen: 1, sheenColor: new THREE.Color("#5a5a64"), sheenRoughness: 0.45, side: THREE.DoubleSide });
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 rest; varying vec3 vRest;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;");
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif (${cut}) discard;`);
+      };
+      m.customProgramCacheKey = () => cut;
+      return m;
+    };
+    return {
+      body: new THREE.MeshPhysicalMaterial({ map: tex("skin.webp"), roughness: 0.52, sheen: 0.35, sheenColor: new THREE.Color("#ff8a6a"), sheenRoughness: 0.55, clearcoat: 0.12, clearcoatRoughness: 0.45, envMapIntensity: 0.95 }),
+      shorts: fabric("#121215", "vRest.x < -0.05 || vRest.x > 2.3"),
+      top: fabric("#1d1d22", "vRest.x < 2.05 || vRest.x > (vRest.z > 0.3 ? 5.95 : 6.4) || vRest.y > 0.22"),
+      hair: new THREE.MeshStandardMaterial({ map: tex("hair.webp"), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, color: "#8a7a70" }),
+      brows: new THREE.MeshStandardMaterial({ map: tex("brows.webp"), transparent: true, alphaTest: 0.2, depthWrite: false, roughness: 0.8, color: "#6a5a50" }),
+      eyes: new THREE.MeshPhysicalMaterial({ map: tex("eye.webp"), roughness: 0.08, clearcoat: 1 }),
+      shoes: new THREE.MeshStandardMaterial({ map: tex("shoes.webp"), roughness: 0.6 }),
+    } as Record<string, THREE.Material>;
+  }, []);
 }
 
 function stripTexture() {
@@ -125,7 +162,9 @@ function placeAll(body: THREE.BufferGeometry): Record<ZoneId, Placed> {
 }
 
 function Rig({ zone, drag, visible }: { zone: ZoneId; drag: React.MutableRefObject<number>; visible: boolean }) {
-  const [geo, setGeo] = useState<THREE.BufferGeometry | null>(null);
+  const [athlete, setAthlete] = useState<Athlete | null>(null);
+  const geo = athlete?.body ?? null;
+  const mats = useMaterials();
   const figs = { front: useRef<THREE.Group>(null!), back: useRef<THREE.Group>(null!) };
   const { camera, size } = useThree();
   const reduce = useMemo(() => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -136,13 +175,11 @@ function Rig({ zone, drag, visible }: { zone: ZoneId; drag: React.MutableRefObje
   const stripMat = useMemo(() => (tex ? makeStripMaterial(tex) : null), [tex]);
   const placed = useMemo(() => (geo ? placeAll(geo) : null), [geo]);
 
-  useEffect(() => { loadBody().then(setGeo); }, []);
+  useEffect(() => { loadAthlete().then(setAthlete); }, []);
   // Al cambiar de zona: la cámara se aleja un poco, vuelve a acercarse y la tira se pega y se calienta de nuevo
   useEffect(() => { changedAt.current = -1; drag.current = 0; heatOut.current = 0; focus.current = Math.min(focus.current, 0.35); }, [zone, drag, visible]);
 
-  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: "#4a4a54", metalness: 0.82, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.22, envMapIntensity: 1.25,
-  }), []);
+
 
   const v = useMemo(() => ({ c: new THREE.Vector3(), n: new THREE.Vector3(), far: new THREE.Vector3(), near: new THREE.Vector3(), look: new THREE.Vector3(), lookFar: new THREE.Vector3(), cur: new THREE.Vector3() }), []);
   useFrame((state, dt) => {
@@ -190,12 +227,12 @@ function Rig({ zone, drag, visible }: { zone: ZoneId; drag: React.MutableRefObje
     heatOut.current = u.uHeat.value;
   });
 
-  if (!geo || !placed || !stripMat) return null;
+  if (!geo || !athlete || !mats || !placed || !stripMat) return null;
   return (
     <>
       {(["front", "back"] as const).map((f) => (
         <group key={f} ref={figs[f]} position={[FIG_X[f], 0, 0]}>
-          <mesh geometry={geo} material={mat} />
+          {athlete!.parts.map((pt) => <mesh key={pt.name} geometry={pt.geo} material={mats![pt.name]} renderOrder={pt.name === "brows" ? 2 : 0} />)}
           {placed[zone].figure === f && <mesh geometry={placed[zone].geo} material={stripMat} />}
         </group>
       ))}
@@ -245,12 +282,13 @@ export default function BodyViewer({ zone }: { zone: ZoneId }) {
     <div ref={host} className="body-viewer relative h-full w-full touch-pan-y" data-cursor="drag">
       <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.75]} camera={{ position: [0, 0.4, 40], fov: 30 }} gl={{ antialias: true, alpha: true }}>
         <Environment resolution={256}>
-          <Lightformer form="rect" intensity={3} color="#FFB01F" position={[-8, 4, 6]} scale={[3, 14, 1]} />
-          <Lightformer form="rect" intensity={4} color="#E8112D" position={[8, 2, 4]} scale={[3, 14, 1]} />
-          <Lightformer form="rect" intensity={2.2} color="#FF5A1F" position={[0, 6, -8]} scale={[12, 3, 1]} />
-          <Lightformer form="rect" intensity={1.6} color="#F2F2EE" position={[0, 10, 6]} scale={[10, 2, 1]} />
-          <Lightformer form="rect" intensity={0.9} color="#F2F2EE" position={[0, 2, 14]} scale={[16, 10, 1]} />
-          <Lightformer form="rect" intensity={0.8} color="#3c5cff" position={[0, -6, 8]} scale={[10, 2, 1]} />
+          {/* luz de estudio neutra para la piel + contraluces de marca */}
+          <Lightformer form="rect" intensity={2.6} color="#fff4ea" position={[-6, 6, 10]} scale={[10, 10, 1]} />
+          <Lightformer form="rect" intensity={1.1} color="#f2f2ee" position={[7, 2, 9]} scale={[8, 12, 1]} />
+          <Lightformer form="rect" intensity={1.4} color="#f2f2ee" position={[0, 12, 2]} scale={[12, 3, 1]} />
+          <Lightformer form="rect" intensity={2.2} color="#FF5A1F" position={[-9, 3, -6]} scale={[3, 14, 1]} />
+          <Lightformer form="rect" intensity={2.6} color="#E8112D" position={[9, 3, -5]} scale={[3, 14, 1]} />
+          <Lightformer form="rect" intensity={0.5} color="#FFB01F" position={[0, -8, 6]} scale={[12, 2, 1]} />
         </Environment>
         <Rig zone={zone} drag={drag} visible={visible} />
       </Canvas>
