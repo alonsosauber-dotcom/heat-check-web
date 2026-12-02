@@ -138,7 +138,7 @@ function Rig({ zone, drag, visible }: { zone: ZoneId; drag: React.MutableRefObje
 
   useEffect(() => { loadBody().then(setGeo); }, []);
   // Al cambiar de zona: la cámara se aleja un poco, vuelve a acercarse y la tira se pega y se calienta de nuevo
-  useEffect(() => { changedAt.current = -1; drag.current = 0; focus.current = Math.min(focus.current, 0.35); }, [zone, drag, visible]);
+  useEffect(() => { changedAt.current = -1; drag.current = 0; heatOut.current = 0; focus.current = Math.min(focus.current, 0.35); }, [zone, drag, visible]);
 
   const mat = useMemo(() => new THREE.MeshPhysicalMaterial({
     color: "#4a4a54", metalness: 0.82, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.22, envMapIntensity: 1.25,
