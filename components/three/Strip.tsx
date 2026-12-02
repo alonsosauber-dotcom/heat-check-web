@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import { stage } from "@/lib/stage";
 import { bend, makeDots, makeMask, makeRoundMask, makeThermoMaterial, makeWeave } from "./thermoMaterial";
 
@@ -22,6 +21,22 @@ export default function Strip({ index = 0, showLabels = false }: Props) {
   const group = useRef<THREE.Group>(null);
   const layers = useRef<(THREE.Object3D | null)[]>([]);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
+  const badgeAnchors = useRef<THREE.Vector3[]>(LAYERS.map(() => new THREE.Vector3()));
+  // Números de capa como DOM propio (proyectado cada frame), más fiable que <Html> con React 19
+  useEffect(() => {
+    if (!showLabels) return;
+    const els = LAYERS.map((_, i) => {
+      const d = document.createElement("div");
+      d.className = "layer-badge";
+      d.textContent = String(i + 1);
+      d.setAttribute("aria-hidden", "true");
+      d.style.cssText = "position:fixed;left:0;top:0;z-index:5;pointer-events:none;opacity:0;translate:-50% -50%";
+      document.body.appendChild(d);
+      return d;
+    });
+    labels.current = els;
+    return () => { els.forEach((d) => d.remove()); labels.current = []; };
+  }, [showLabels]);
   const { invalidate } = useThree();
 
   const { geo, thermo, film, base, glue, baseColor } = useMemo(() => {
@@ -73,8 +88,14 @@ export default function Strip({ index = 0, showLabels = false }: Props) {
       if (!l) return;
       l.position.z = damp(l.position.z, zs[i], 6, dt);
       l.position.y = damp(l.position.y, e * (1.5 - i) * 0.12, 6, dt);
+      if (showLabels) { l.updateWorldMatrix(true, false); badgeAnchors.current[i].set(3.1, 0.45, 0).applyMatrix4(l.matrixWorld); }
     });
-    labels.current.forEach((el) => { if (el) el.style.opacity = String(Math.max(0, (e - 0.55) / 0.45)); });
+    labels.current.forEach((el, i) => {
+      if (!el) return;
+      const v = badgeAnchors.current[i].clone().project(state.camera);
+      el.style.transform = `translate(${((v.x + 1) / 2) * state.size.width}px, ${((1 - v.y) / 2) * state.size.height}px)`;
+      el.style.opacity = String(Math.max(0, (e - 0.55) / 0.45));
+    });
 
     if (group.current && index > 0) {
       // abanico del pack: 4 tiras, una por zona
@@ -100,15 +121,6 @@ export default function Strip({ index = 0, showLabels = false }: Props) {
           renderOrder={4 - i}
           name={i === 1 ? "thermo" : undefined}
         >
-          {showLabels && (
-            <Html position={[3.35, 0.2, 0]} center={false} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-              <div ref={(r) => { labels.current[i] = r; }} className="layer-label" style={{ opacity: 0 }}>
-                <span className="layer-line" aria-hidden="true" />
-                <strong>{LAYERS[i].label}</strong>
-                <span>{LAYERS[i].note}</span>
-              </div>
-            </Html>
-          )}
         </mesh>
       ))}
     </group>
