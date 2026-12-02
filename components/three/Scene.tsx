@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
+import { isLowPower } from "@/lib/device";
 import { stage } from "@/lib/stage";
 import Strip from "./Strip";
 
@@ -115,13 +116,14 @@ function Rig() {
 }
 
 export default function Scene({ onReady }: { onReady?: () => void }) {
-  const dprRef = useRef<[number, number]>([1, 1.75]);
+  const low = isLowPower();
+  const dprRef = useRef<[number, number]>(low ? [1, 1.5] : [1, 1.75]);
   return (
     <Canvas
       className="hc-canvas"
       dpr={dprRef.current}
       camera={{ position: [0, 0, 9], fov: 32 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: !low, alpha: true, powerPreference: "high-performance" }}
       onCreated={() => onReady?.()}
       aria-hidden="true"
     >
@@ -134,9 +136,11 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
       </Environment>
       <directionalLight position={[2, 4, 5]} intensity={1.4} />
       <Rig />
-      <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.1} intensity={1.1} radius={0.7} />
-      </EffectComposer>
+      {!low && (
+        <EffectComposer multisampling={0}>
+          <Bloom mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.1} intensity={1.1} radius={0.7} />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }

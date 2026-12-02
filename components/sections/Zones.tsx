@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { stateFromHeat } from "@/lib/stage";
 import { heatOut } from "@/components/three/heatOut";
+import SafeCanvas from "@/components/three/SafeCanvas";
 import type { ZoneId } from "@/components/three/BodyViewer";
 
 const BodyViewer = dynamic(() => import("@/components/three/BodyViewer"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-white/[.03]" /> });
@@ -59,7 +60,7 @@ export default function Zones() {
 
         <div className="relative mt-8 overflow-hidden rounded-[28px] border border-line bg-gradient-to-b from-white/[.03] to-transparent">
           <div className="h-[56svh] min-h-[380px] md:h-[78svh] md:max-h-[780px]" role="img" aria-label={`Primer plano en 3D del ${cur.name.toLowerCase()} con la tira pegada`}>
-            <BodyViewer zone={z} />
+            <SafeCanvas fallback={<div className="grid h-full place-items-center p-8 text-center text-mute">Vista 3D no disponible en este dispositivo.</div>}><BodyViewer zone={z} /></SafeCanvas>
           </div>
           <div className="metal metal-red metal-card m-3 rounded-3xl p-5 md:absolute md:bottom-6 md:left-6 md:m-0 md:w-[400px] md:p-7" aria-live="polite">
             <div className="flex items-center justify-between gap-3">

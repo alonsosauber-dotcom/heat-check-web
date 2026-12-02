@@ -4,6 +4,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { heatOut } from "./heatOut";
+import { isLowPower } from "@/lib/device";
 
 export type ZoneId = "cuadriceps" | "isquios" | "gemelos" | "hombro";
 
@@ -62,10 +63,10 @@ function useMaterials() {
       return m;
     };
     return {
-      body: new THREE.MeshPhysicalMaterial({ map: tex("skin.webp"), roughness: 0.52, sheen: 0.35, sheenColor: new THREE.Color("#ff8a6a"), sheenRoughness: 0.55, clearcoat: 0.12, clearcoatRoughness: 0.45, envMapIntensity: 0.95 }),
+      body: new THREE.MeshPhysicalMaterial({ map: tex(isLowPower() ? "skin-1k.webp" : "skin.webp"), roughness: 0.52, sheen: 0.35, sheenColor: new THREE.Color("#ff8a6a"), sheenRoughness: 0.55, clearcoat: 0.12, clearcoatRoughness: 0.45, envMapIntensity: 0.95 }),
       shorts: fabric("#121215", "vRest.x < -0.05 || vRest.x > 2.3"),
       top: fabric("#1d1d22", "vRest.x < 2.05 || vRest.x > (vRest.z > 0.3 ? 5.95 : 6.4) || vRest.y > 0.22"),
-      hair: new THREE.MeshStandardMaterial({ map: tex("hair.webp"), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, color: "#8a7a70" }),
+      hair: new THREE.MeshStandardMaterial({ map: tex(isLowPower() ? "hair-512.webp" : "hair.webp"), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, color: "#8a7a70" }),
       brows: new THREE.MeshStandardMaterial({ map: tex("brows.webp"), transparent: true, alphaTest: 0.2, depthWrite: false, roughness: 0.8, color: "#6a5a50" }),
       eyes: new THREE.MeshPhysicalMaterial({ map: tex("eye.webp"), roughness: 0.08, clearcoat: 1 }),
       shoes: new THREE.MeshStandardMaterial({ map: tex("shoes.webp"), roughness: 0.6 }),
@@ -280,8 +281,8 @@ export default function BodyViewer({ zone }: { zone: ZoneId }) {
   }, []);
   return (
     <div ref={host} className="body-viewer relative h-full w-full touch-pan-y" data-cursor="drag">
-      <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.75]} camera={{ position: [0, 0.4, 40], fov: 30 }} gl={{ antialias: true, alpha: true }}>
-        <Environment resolution={256}>
+      <Canvas frameloop={visible ? "always" : "never"} dpr={isLowPower() ? [1, 1.25] : [1, 1.75]} camera={{ position: [0, 0.4, 40], fov: 30 }} gl={{ antialias: true, alpha: true }}>
+        <Environment resolution={isLowPower() ? 128 : 256} frames={1}>
           {/* luz de estudio neutra para la piel + contraluces de marca */}
           <Lightformer form="rect" intensity={2.6} color="#fff4ea" position={[-6, 6, 10]} scale={[10, 10, 1]} />
           <Lightformer form="rect" intensity={1.1} color="#f2f2ee" position={[7, 2, 9]} scale={[8, 12, 1]} />
