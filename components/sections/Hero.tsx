@@ -12,7 +12,7 @@ export default function Hero() {
         </p>
         <div className="grid items-end gap-10 md:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <h1 id="hero-title" data-split className="display text-[clamp(52px,7.4vw,124px)]">
+            <h1 id="hero-title" data-split className="display text-[clamp(52px,7.4vw,124px)] !leading-[1.02]">
               <span className="reveal-line"><span>Si no está READY,</span></span>
               <span className="reveal-line"><span className="text-ice/45">no estás ready.</span></span>
             </h1>

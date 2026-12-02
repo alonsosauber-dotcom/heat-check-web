@@ -81,8 +81,9 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 .statebar i.on:nth-child(2) { background: var(--color-heat); }
 .statebar i.on:nth-child(3) { background: var(--color-red); box-shadow: 0 0 18px rgba(232,17,45,.7); }
 
-.reveal-line { overflow: hidden; display: block; padding-top: .14em; margin-top: -.14em; }
+.reveal-line { overflow: hidden; display: block; padding-top: .42em; margin-top: -.42em; }
 .reveal-line > span { display: block; }
+.reveal-line + .reveal-line { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -90,3 +91,12 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 .cursor-ring.is-link { width: 64px; height: 64px; border-color: var(--color-amber); }
 .hc-fallback { position: fixed; left: 50%; top: 42%; width: min(80vw, 760px); aspect-ratio: 6.4 / 1.2; translate: -50% -50%; rotate: -6deg; z-index: 1; border-radius: 3.5vw; pointer-events: none;
   background: linear-gradient(90deg, var(--color-amber) 0 33.3%, var(--color-heat) 33.3% 66.6%, var(--color-red) 66.6%); opacity: .9; }
+@keyframes zone-pulse { 0% { r: 10; opacity: 1; } 100% { r: 26; opacity: 0; } }
+.zone-pulse { animation: zone-pulse 1.4s ease-out infinite; }
+
+/* Fondo vivo: un campo de color que se enciende con el calor de la tira */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(70% 60% at var(--amb-x, 60%) 42%, color-mix(in oklab, var(--state-color, #FF5A1F) calc(18% + var(--heat) * 52%), transparent) 0%, transparent 70%),
+    radial-gradient(60% 50% at 70% 60%, rgba(47,107,255, calc(var(--cold, 0) * .55)), transparent 70%);
+  transition: background .3s; }

@@ -1,6 +1,8 @@
 const QA = [
   ["¿Mide mi temperatura exacta?", "No. Es un indicador orientativo: la tinta cambia de color con el calor de la zona para recordarte si has calentado o no."],
   ["¿Sustituye al calentamiento?", "Nunca. La tira te dice si te has movido lo suficiente; el calentamiento lo haces tú. Por eso cada pack trae la rutina de 8 minutos."],
+  ["¿Cuánto tarda en ponerse READY?", "Depende de ti y del frío que haga. La rutina del QR dura 8 minutos y está pensada para que te dé tiempo; si al acabar falta un tramo, haz un par de ejercicios más."],
+  ["¿Vuelve a gris si paro?", "Sí. La tinta es reversible: si te enfrías en el banquillo o en un descanso largo, la tira vuelve a gris y te avisa de que toca volver a moverte."],
   ["¿Cuántas veces se usa cada tira?", "Una sesión. La tinta es reversible y cambia durante el entreno, pero el adhesivo es de un solo uso."],
   ["¿INDOOR u OUTDOOR?", "INDOOR para pabellón, pista cubierta y gimnasio. OUTDOOR para campo y pistas exteriores, con base clara que se ve de lejos."],
   ["¿Cuándo llega mi pedido?", "Los envíos empiezan el 9 de diciembre de 2026. Ojo: esta tienda es simulada y no cobra nada."],

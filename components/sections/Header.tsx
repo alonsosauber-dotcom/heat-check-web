@@ -15,7 +15,7 @@ const NAV = [["Cómo funciona", "#como"], ["Por dentro", "#capas"], ["Test", "#t
 
 export default function Header() {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]">
+    <header className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)] bg-ink/55 backdrop-blur-md border-b border-white/5">
       <div className="gutter shell flex h-16 items-center justify-between gap-4">
         <Link href="/" aria-label="HEAT CHECK, inicio"><Logo /></Link>
         <nav aria-label="Principal" className="flex items-center gap-7 text-sm">
