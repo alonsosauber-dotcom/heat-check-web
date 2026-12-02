@@ -1,6 +1,6 @@
 "use client";
 import { gsap, ScrollTrigger, useGSAP, prefersReduced } from "./gsap";
-import { stage, POSE_DEFAULT, stateFromHeat, type Pose } from "@/lib/stage";
+import { stage, comoCtl, POSE_DEFAULT, stateFromHeat, type Pose } from "@/lib/stage";
 
 type Key = "hero" | "uso" | "como" | "capas" | "zonas" | "versiones" | "test" | "final";
 type P = Partial<Omit<Pose, "outdoor" | "cold">>;
@@ -53,7 +53,7 @@ export default function Choreography() {
       const top = (id: string) => (document.getElementById(id)?.getBoundingClientRect().top ?? 0) + window.scrollY;
       anchors = ORDER.slice(1).map((to, i) => ({ from: ORDER[i], to, a: top(to) - vh, b: top(to) - vh * 0.25 }));
       const como = document.getElementById("como");
-      if (como) pin = { a: top("como"), b: top("como") + como.offsetHeight - vh };
+      if (como) pin = { a: top("como") - vh * 0.45, b: top("como") + como.offsetHeight - vh * 0.55 };
     };
 
     const target: P = { ...POSES.hero };
@@ -61,15 +61,14 @@ export default function Choreography() {
       let from: P = { ...POSES.hero, heat: intro.heat }, to: P = from, t = 0;
       for (const s of anchors) {
         if (y < s.a) break;
-        from = { ...POSES[s.from], ...(s.from === "hero" ? { heat: intro.heat } : s.from === "como" ? { heat: 1 } : {}) };
+        from = { ...POSES[s.from], ...(s.from === "hero" ? { heat: intro.heat } : s.from === "como" ? { heat: comoCtl.heat } : {}) };
         to = POSES[s.to];
         t = Math.min(1, (y - s.a) / Math.max(1, s.b - s.a));
       }
       const e = ease(t);
       for (const k of KEYS) (target as Record<string, number>)[k] = (from[k] ?? 0) + ((to[k] ?? 0) - (from[k] ?? 0)) * e;
-      // dentro de la sección fijada, el calor sube con el scroll
-      if (y >= pin.a && y <= pin.b) target.heat = 0.05 + 0.95 * Math.min(1, (y - pin.a) / Math.max(1, pin.b - pin.a));
-      if (y > pin.b && anchors.find((a) => a.to === "capas" && y < a.a)) target.heat = 1;
+      // en "Tres tramos" el calor lo decide el usuario con el deslizador
+      if (y >= pin.a && y <= pin.b) target.heat = comoCtl.heat;
     };
 
     const st = ScrollTrigger.create({ start: 0, end: "max", onRefresh: () => { measure(); compute(window.scrollY); } });
@@ -79,9 +78,9 @@ export default function Choreography() {
     const tick = (_t: number, dtMs: number) => {
       const y = st.scroll();
       compute(y);
-      const k = reduce ? 1 : 1 - Math.exp(-(dtMs / 1000) * 5);
+      const k = reduce ? 1 : 1 - Math.exp(-(dtMs / 1000) * 7);
       for (const key of KEYS) (stage as Record<string, number>)[key] += (((target as Record<string, number>)[key] ?? 0) - (stage as Record<string, number>)[key]) * k;
-      const idx = y < pin.a - window.innerHeight * 0.5 || y > pin.b + window.innerHeight ? -1 : stateFromHeat(stage.heat) - 1;
+      const idx = y < pin.a || y > pin.b ? -1 : stateFromHeat(stage.heat) - 1;
       steps.forEach((s, i) => s.toggleAttribute("data-active", i === idx));
       syncHeatUI();
     };

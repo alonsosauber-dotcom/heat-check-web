@@ -26,3 +26,6 @@ export const STATES = [
   { frac: "2/3", label: "CASI" },
   { frac: "3/3", label: "READY" },
 ] as const;
+
+// Control de la sección "Tres tramos": el usuario fija el calor con el deslizador.
+export const comoCtl = { heat: 0 };
